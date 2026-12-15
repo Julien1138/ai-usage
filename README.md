@@ -81,6 +81,13 @@ invalidant la session Claude Code de l'utilisateur.
 Les mises à jour n'ont lieu que lorsque l'application est ouverte sur la
 montre : PebbleKit JS ne tourne pas en arrière-plan.
 
+## Permissions
+
+L'app déclare une seule permission Pebble, `Internet`, limitée au domaine
+`api.anthropic.com` : c'est la seule destination des requêtes sonde
+(`usesPermissions` dans `package.json`). Le token n'est transmis qu'à ce
+domaine. Elle ne demande ni localisation, ni notifications, ni santé.
+
 ## Boutons
 
 - **Haut / Bas** : défilement si toutes les jauges ne tiennent pas à l'écran.

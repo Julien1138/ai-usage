@@ -94,6 +94,14 @@ Sur <https://dev-portal.rebble.io> :
 > A "Now using usage credits" line appears below the gauges as soon as the
 > account draws on credits after exhausting its plan limits.
 
+**Notes de version 1.3.1**
+
+> L'app déclare désormais explicitement la permission Internet (limitée à
+> api.anthropic.com), conformément au nouveau système de permissions de Pebble.
+
+> The app now explicitly declares the Internet permission (limited to
+> api.anthropic.com), in line with Pebble's new permission system.
+
 ## Mise à jour de la description du store
 
 `pebble publish` n'envoie `--description` qu'à la **création** de la fiche :
