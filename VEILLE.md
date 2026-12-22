@@ -91,3 +91,99 @@ api ». Recherches web uniquement, rien testé.
 - [Mistral Admin API – Usage metrics](https://docs.mistral.ai/admin/admin-api/usage-metrics)
 - [Mistral – Usage and limits](https://docs.mistral.ai/admin/billing-usage/usage-limits)
 - [ailimit.watch – Le Chat limits](https://ailimit.watch/tools/mistral/)
+
+## 2026-12-01
+
+### Changements depuis le 2026-10-14
+
+- **Anthropic – status line** (officiel) : la doc officielle de la status
+  line décrit désormais, en plus de `rate_limits.five_hour` et
+  `rate_limits.seven_day`, un objet `rate_limits.spend_limit`
+  (`used_percentage`, `resets_at`, puis `used_usd`, `limit_usd`, `period`),
+  réservé aux utilisateurs derrière une « Claude apps gateway » (v2.1.251+,
+  champs en dollars v2.1.284+). Les plans cités sont maintenant Pro, Max et
+  **Ultra**. Chaque fenêtre peut être absente indépendamment.
+- **Anthropic – `claude setup-token`** (officiel) : la doc d'authentification
+  le documente explicitement (token d'un an, variable
+  `CLAUDE_CODE_OAUTH_TOKEN`, plan Pro/Max/Ultra/Team/Enterprise requis,
+  ne permet ni Remote Control ni connecteurs claude.ai). Aucune mention de
+  rejet. L'issue #28091 de février n'a pas pu être revérifiée.
+- **Anthropic – politique OAuth** (officiel) : la page « Legal and
+  compliance » indique que l'OAuth est destiné aux acheteurs d'abonnements
+  pour un usage ordinaire de Claude Code et des applications Anthropic
+  natives ; les développeurs de produits (Agent SDK compris) doivent
+  utiliser une clé API ; Anthropic n'autorise pas à router des requêtes via
+  les identifiants Free/Pro/Max/Ultra pour le compte d'utilisateurs. Cela
+  confirme la restriction déjà notée ; l'ensemble des dates de la section
+  précédente n'a pas été revérifié (sources secondaires).
+- **Anthropic – absence de `rate_limits`** (secondaire, non vérifié) : une
+  issue signalerait la disparition du champ en v2.1.138 (#60612). La page
+  n'a pas pu être ouverte (domaine non autorisé) ; seul un extrait de
+  recherche en fait état.
+- **OpenAI** : aucun changement constaté. La PR #5302 est confirmée
+  fusionnée le 2025-10-20 (officiel, GitHub). Le README `app-server` du dépôt
+  `openai/codex` ne documente toujours pas `account/rateLimits/read` ; le
+  schéma est annoncé instable (secondaire).
+- **Mistral** (secondaire) : des extraits de recherche de la doc mentionnent
+  des endpoints d'analytique `/analytics/lechat` et `/analytics/vibe` dans
+  l'Admin API, et indiquent que l'Admin API est réservée aux offres
+  Enterprise. Non vérifié : `docs.mistral.ai` n'était pas joignable depuis
+  cet environnement.
+
+### Synthèse
+
+| Fournisseur | Endpoint web public pour l'usage d'abonnement | Voie programmatique la plus officielle | Accessible directement depuis le téléphone |
+| ----------- | --------------------------------------------- | --------------------------------------- | ------------------------------------------ |
+| Anthropic   | Non                                           | JSON de la status line Claude Code (`rate_limits`) | Non (relais via ordinateur)       |
+| OpenAI      | Non                                           | `codex app-server` → `account/rateLimits/read` (non documenté officiellement) | Non (relais via ordinateur) |
+| Mistral     | Non (Le Chat sans compteur)                   | Admin API (usage, analytique Le Chat/Vibe à confirmer) | Oui, mais clé admin, offre Enterprise ? |
+
+### Anthropic (Claude Pro/Max)
+
+- **Status line** (officiel) : `rate_limits.five_hour` et
+  `rate_limits.seven_day` avec `used_percentage` (0-100) et `resets_at`
+  (epoch en secondes). Présents pour Pro, Max, Ultra (ou derrière une
+  gateway avec limite de dépense), seulement après la première réponse de
+  la session ; chaque fenêtre peut manquer. Pas de limites par modèle.
+- **`claude setup-token`** (officiel) : token d'un an pour CI/scripts,
+  inférence seulement. Son usage pour interroger l'usage d'abonnement
+  depuis une application tierce n'est pas vérifié et semble contraire à la
+  politique ci-dessus.
+- **Interfaces humaines** (officiel) : claude.ai Settings → Usage ;
+  `/usage`, `/status`. Non revérifié ce mois-ci.
+- **Admin API** (officiel, non revérifié) : organisations API uniquement.
+
+### OpenAI (ChatGPT Plus/Pro, Codex)
+
+- **`codex app-server`** (officiel pour l'existence de la PR #5302,
+  secondaire pour le format) : `account/rateLimits/read` appelle le backend
+  Codex ; champs `primary`/`secondary`, `usedPercent`, `resetsAt` rapportés
+  par des sources tierces (burnrate, CodexBar), non confirmés par la doc.
+- Interfaces humaines et Admin API `/v1/organization/costs` : non
+  revérifiées.
+
+### Mistral (Le Chat, Vibe)
+
+- **Admin API** : l'endpoint `GET /api/admin/usage` de la section précédente
+  n'a pas pu être revérifié. Des extraits évoquent `/analytics/lechat` et
+  `/analytics/vibe`, ainsi que des quotas Vibe distincts des limites d'API
+  (help.mistral.ai, non ouvert). Aucun compteur d'usage Le Chat
+  grand public trouvé.
+
+### Limites de cette vérification
+
+`docs.mistral.ai`, `help.mistral.ai` et `claudeissues.com` n'étaient pas
+résolus depuis l'environnement ; les points Mistral et l'issue #60612 reposent
+sur des extraits de recherche.
+
+### Sources
+
+- [Claude Code – Status line](https://code.claude.com/docs/en/statusline) (officiel)
+- [Claude Code – Authentication](https://code.claude.com/docs/en/authentication) (officiel)
+- [Claude Code – Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) (officiel)
+- [GitHub openai/codex PR #5302](https://github.com/openai/codex/pull/5302) (officiel)
+- [README codex app-server](https://raw.githubusercontent.com/openai/codex/main/codex-rs/app-server/README.md) (officiel)
+- [Issue #60612 – rate_limits absent en v2.1.138](https://claudeissues.com/issue/60612-statusline-hook-payload-no-longer-includes-rate-limits-field-v2-1-138) (secondaire, non ouvert)
+- [The Register – Anthropic clarifies third-party ban](https://www.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access) (secondaire)
+- [Mistral – Usage metrics](https://docs.mistral.ai/admin/admin-api/usage-metrics) (officiel, non ouvert)
+- [Mistral help – article 698531](https://help.mistral.ai/en/articles/698531) (officiel, non ouvert)
