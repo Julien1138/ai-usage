@@ -91,3 +91,104 @@ api ». Recherches web uniquement, rien testé.
 - [Mistral Admin API – Usage metrics](https://docs.mistral.ai/admin/admin-api/usage-metrics)
 - [Mistral – Usage and limits](https://docs.mistral.ai/admin/billing-usage/usage-limits)
 - [ailimit.watch – Le Chat limits](https://ailimit.watch/tools/mistral/)
+
+## 2027-01-01
+
+Vérification par recherches web uniquement, rien testé avec un vrai compte.
+`docs.mistral.ai` et `developers.openai.com` n'étaient pas joignables depuis
+l'environnement de la veille (hôtes hors de la liste réseau autorisée) : les
+points Mistral et OpenAI reposent donc sur des résultats de recherche, pas sur
+une lecture directe des pages officielles.
+
+**Changements depuis le 2026-10-14**
+
+- **Status line Claude Code : passage de secondaire à officiel.** La page
+  officielle de la doc (code.claude.com/docs/en/statusline) documente
+  désormais `rate_limits.five_hour` et `rate_limits.seven_day`
+  (`used_percentage` 0-100, `resets_at` en epoch secondes). Présence :
+  abonnés Pro, Max et Ultra, après la première réponse API de la session ;
+  chaque fenêtre peut être absente et disparaît une fois `resets_at` passé.
+- **Nouveau : `rate_limits.spend_limit`** (derrière une « Claude apps
+  gateway » avec plafond de dépense) : `used_percentage`, `resets_at`, et
+  `used_usd`, `limit_usd`, `period` (optionnels). Hors abonnement grand public.
+- **Page officielle « Legal and compliance » de Claude Code** : confirme par
+  écrit que l'OAuth est réservé aux abonnés pour un usage ordinaire de Claude
+  Code et des applications natives Anthropic, et que les tiers ne peuvent pas
+  router des requêtes via des identifiants Free/Pro/Max/Ultra. Le statut des
+  restrictions précédemment signalées passe donc de secondaire à officiel
+  (principe ; dates précises toujours secondaires).
+- Aucun changement constaté côté OpenAI et Mistral sur les points suivis.
+
+### Synthèse
+
+| Fournisseur | Endpoint web public pour l'usage d'abonnement | Voie programmatique la plus officielle | Accessible directement depuis le téléphone |
+| ----------- | --------------------------------------------- | --------------------------------------- | ------------------------------------------ |
+| Anthropic   | Non                                           | JSON de la status line Claude Code (désormais documenté) | Non (relais via ordinateur)  |
+| OpenAI      | Non                                           | `codex app-server` → `account/rateLimits/read` (non vérifié dans la doc officielle) | Non (relais via ordinateur) |
+| Mistral     | Non (Le Chat/Vibe sans compteur trouvé)       | Admin API `/usage` (montant consommé)   | Oui, mais clé admin                        |
+
+### Anthropic (Claude Pro/Max)
+
+- **Politique OAuth** (officiel pour le principe) : la page Legal and
+  compliance de Claude Code réserve l'OAuth aux abonnés et interdit aux
+  développeurs tiers de proposer la connexion Claude.ai ou de router des
+  requêtes via des identifiants d'abonnement ; l'application de ces règles
+  peut se faire sans préavis. Les dates d'application (2026-01-09,
+  2026-02-19, ~2026-02-20, 2026-04-04) restent **secondaires**. Les jetons
+  `claude setup-token` (`sk-ant-oat01-`) rejetés hors Claude Code : rapporté
+  par l'issue #28091 (secondaire). Non retesté ; l'état technique de la sonde
+  `/v1/messages` avec `anthropic-beta: oauth-2025-04-20` reste à vérifier avec
+  un vrai token.
+- **Status line Claude Code** (officiel) : voir ci-dessus. L'attribution du
+  champ à la v2.1.80 reste secondaire (issue de doc). Un rapport isolé
+  (secondaire) signale une absence sur la v2.1.96 ; limites hebdomadaires par
+  modèle non exposées (non trouvé dans la doc).
+- **Interfaces humaines** (officiel) : claude.ai Settings → Usage ; `/usage`,
+  `/status` (non revérifié cette fois).
+- **Admin API** (officiel, non revérifié) : usage/cost report, organisations
+  API uniquement, ne couvre pas les abonnements.
+
+### OpenAI (ChatGPT Plus/Pro, Codex)
+
+- **`codex app-server` → `account/rateLimits/read`** (secondaire) : confirmé
+  par la PR upstream #5302 (octobre 2025) et des projets tiers ; réponse
+  `rateLimits.primary` (5 h) et `rateLimits.secondary` (hebdo) avec
+  `usedPercent` et `resetsAt`. Une source indique un délai d'environ 500 ms
+  nécessaire après le handshake. Je n'ai **pas** pu lire la doc officielle
+  (developers.openai.com inaccessible) ; schéma décrit comme instable.
+- **Interfaces humaines, Admin API, limite Pro** : non revérifiés cette fois.
+
+### Mistral (Le Chat / Vibe)
+
+- **Naming** (secondaire) : des sources rapportent que Le Chat a été renommé
+  « Vibe » en mai 2026. Non vérifié sur un site officiel.
+- **Le Chat Pro** (officiel via centre d'aide, relayé par recherche) : limites
+  exprimées en multiples du Free (messages jusqu'à 6×, recherches web 5×,
+  images 40×), « indicatives », fair use ; aucune valeur absolue ni compteur
+  trouvé. Poursuite possible en pay-as-you-go aux tarifs API selon des
+  sources tierces.
+- **Admin API** (officiel, via résultats de recherche, page non lue) :
+  `GET /v1/admin/usage` (mois/année, catégories dont `vibe_usage`),
+  `/v1/admin/spend-limit`, `/v1/admin/rate-limit`, et des endpoints
+  d'analytics (`/v1/admin/analytics/lechat/...`, `vibe/...`). Point à
+  vérifier : la base d'URL diffère selon les pages (`api.mistral.ai/v1/admin`
+  vs `console.mistral.ai/api/admin`), et une source indique un accès réservé
+  aux offres Enterprise.
+- Aucune commande `vibe` affichant le budget restant trouvée.
+
+### Sources
+
+- [Claude Code – Customize your status line](https://code.claude.com/docs/en/statusline) (officiel)
+- [Claude Code – Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) (officiel)
+- [GitHub #28091 – OAuth tokens disabled for third-party apps](https://github.com/anthropics/claude-code/issues/28091)
+- [GitHub #45133](https://github.com/anthropics/claude-code/issues/45133)
+- [Doc issue – status line missing rate_limits](https://claudeissues.com/issue/36383-docs-status-line-docs-missing-rate-limits-field-for-claude-ai-usage-windows)
+- [The Register – Anthropic clarifie l'interdiction](https://www.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access)
+- [WinBuzzer – Anthropic Bans Claude Subscription OAuth](https://winbuzzer.com/2026/02/19/anthropic-bans-claude-subscription-oauth-in-third-party-apps-xcxwbn/)
+- [Codex PR #5302 – read rate limits API](https://github.com/openai/codex/pull/5302)
+- [burnrate – provider Codex](https://docs.rs/crate/burnrate/0.1.1/source/src/providers/codex.rs)
+- [Ian Paterson – Tracking Claude/Codex/Gemini quotas](https://ianlpaterson.com/blog/tracking-claude-codex-gemini-quotas-from-one-script/)
+- [Mistral – Usage metrics (Admin API)](https://docs.mistral.ai/admin/admin-api/usage-metrics) (non lu : hôte inaccessible)
+- [Mistral – Usage and limits](https://docs.mistral.ai/admin/billing-usage/usage-limits) (non lu)
+- [Mistral help – Limitations of Le Chat Pro](https://help.mistral.ai/en/articles/268866-are-there-limitations-using-le-chat-pro)
+- [The Decoder – Mistral rebrands Le Chat as Vibe](https://the-decoder.com/mistral-rebrands-lechat-as-vibe-betting-its-chatbots-future-is-as-a-full-blown-work-agent/)
